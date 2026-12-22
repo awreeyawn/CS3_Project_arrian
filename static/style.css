@@ -193,3 +193,70 @@ body {
     background: #fff;
     cursor: pointer;
 }
+
+/* ---------- Shared bits ---------- */
+
+/* A plain button: white box, thin black border, pointing-hand cursor.
+   Used by buttons that aren't inside a more specific style. */
+.plain-button {
+    padding: 5px 10px;
+    border: 1px solid #000;
+    background: #fff;
+    cursor: pointer;
+}
+
+/* Small grey helper text under a group of inputs. */
+.hint {
+    margin-bottom: 0;
+    font-size: 14px;
+    color: #555;
+}
+
+/* ---------- Benchmark page ---------- */
+
+/* The page's main area: a little space around the edges. */
+.benchmark-page {
+    padding: 0 20px 20px;
+}
+
+/* The two halves (before / after). CSS grid splits the row into two
+   equal-width columns ("1fr 1fr" = one fraction of the space each). */
+.benchmark-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+/* Each half gets space on its sides so the content isn't touching the
+   dividing line. */
+.benchmark-columns section {
+    padding: 0 20px;
+}
+
+/* A vertical line down the middle: a border on the left edge of the
+   second half only. */
+.benchmark-columns section + section {
+    border-left: 1px solid #000;
+}
+
+/* The boxes around each group of inputs: a thin black border instead of the
+   browser's default grey groove, with space below each box. */
+.benchmark-page fieldset {
+    border: 1px solid #000;
+    margin-bottom: 20px;
+}
+
+/* Put each label above its input box (by default they sit side by side). */
+.benchmark-page label,
+.benchmark-page input {
+    display: block;
+}
+
+/* Input boxes: fill most of the box's width, with a gap before the next label.
+   max-width keeps them from getting very wide on big screens. */
+.benchmark-page input {
+    width: 100%;
+    max-width: 300px;
+    box-sizing: border-box;
+    padding: 5px;
+    margin: 5px 0 15px;
+}

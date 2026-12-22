@@ -168,6 +168,14 @@ def home():
     return render_template("index.html")
 
 
+# The benchmark page. For now this only SHOWS the form (GET). Saving the
+# submitted benchmark (POST) will be added once all the pages are built, so
+# submitting the form shows "Method Not Allowed" until then.
+@app.route("/benchmark")
+def benchmark():
+    return render_template("benchmark.html")
+
+
 # Rules for new accounts. Keeping them here makes them easy to find and change.
 USERNAME_MIN_LENGTH = 3
 USERNAME_MAX_LENGTH = 30

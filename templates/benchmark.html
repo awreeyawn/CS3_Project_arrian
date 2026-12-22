@@ -1,0 +1,123 @@
+{#
+    benchmark.html: the page where users record their PC's performance
+    before and after optimizing it.
+
+    The page is split into two halves, side by side:
+      - left:  "Before optimization": the user's PC specs, the game they
+               tested, and their FPS (frames per second) before optimizing.
+      - right: "After optimization": their FPS in the same game afterwards.
+
+    Both halves are part of ONE form, so a single button submits the whole
+    benchmark. The form isn't handled yet: app.py only shows this page for
+    now, and saving benchmarks will be added once all the pages are built.
+
+    Like the other pages, this extends base.html, which supplies the <head>,
+    the navbar and the script tag.
+#}
+{% extends "base.html" %}
+
+{# Text shown in the browser tab for this page. #}
+{% block title %}Benchmark{% endblock %}
+
+{% block content %}
+    <main class="benchmark-page">
+        <h1>Benchmark</h1>
+
+        {#
+            method="post" will send the form to the /benchmark route once it's
+            handled. Until then, submitting shows "Method Not Allowed".
+        #}
+        <form method="post" action="/benchmark">
+            {# Hidden CSRF token, required on every form (see the CSRF section in app.py). #}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            {#
+                The two halves. style.css places the two <section>s side by
+                side, with a line between them.
+            #}
+            <div class="benchmark-columns">
+
+                {# ---------- LEFT HALF: before optimization ---------- #}
+                <section>
+                    <h2>Before optimization</h2>
+
+                    {#
+                        A <fieldset> groups related inputs, and its <legend> is
+                        the group's title. Browsers draw a box around it, which
+                        matches the boxes in the wireframe.
+                    #}
+                    <fieldset>
+                        <legend>Please list your specs below</legend>
+
+                        {#
+                            Each label is tied to its input by for="..." and
+                            id="...", the same way as on the login page.
+                            maxlength stops absurdly long entries (the server
+                            will check this again once saving is added).
+                        #}
+                        <label for="cpu">CPU (processor)</label>
+                        <input type="text" id="cpu" name="cpu" required maxlength="100" placeholder="e.g. Ryzen 5 5600X">
+
+                        <label for="gpu">GPU (graphics card)</label>
+                        <input type="text" id="gpu" name="gpu" required maxlength="100" placeholder="e.g. RTX 3060">
+
+                        {#
+                            type="number" shows a number box: phones bring up a
+                            number keyboard, and the browser refuses anything
+                            that isn't a number. min/max set the allowed range.
+                        #}
+                        <label for="ram">RAM (GB)</label>
+                        <input type="number" id="ram" name="ram" required min="1" max="1024" placeholder="e.g. 16">
+
+                        <label for="os">Windows version</label>
+                        <input type="text" id="os" name="os" required maxlength="50" placeholder="e.g. Windows 11 23H2">
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>FPS</legend>
+
+                        <label for="game">Game</label>
+                        <input type="text" id="game" name="game" required maxlength="100" placeholder="e.g. Fortnite">
+
+                        {#
+                            FPS boxes. step="0.1" allows one decimal place
+                            (like 143.7); without it, number boxes only accept
+                            whole numbers.
+                        #}
+                        <label for="before_avg_fps">Average FPS</label>
+                        <input type="number" id="before_avg_fps" name="before_avg_fps" required min="0" max="10000" step="0.1">
+
+                        <label for="before_low_fps">1% low FPS</label>
+                        <input type="number" id="before_low_fps" name="before_low_fps" required min="0" max="10000" step="0.1">
+
+                        <p class="hint">Please insert a numerical value.</p>
+                    </fieldset>
+                </section>
+
+                {# ---------- RIGHT HALF: after optimization ---------- #}
+                <section>
+                    <h2>After optimization</h2>
+
+                    {#
+                        Only the FPS is needed here: the PC and the game are
+                        the same as on the left, so they aren't asked twice.
+                    #}
+                    <fieldset>
+                        <legend>FPS</legend>
+
+                        <label for="after_avg_fps">Average FPS</label>
+                        <input type="number" id="after_avg_fps" name="after_avg_fps" required min="0" max="10000" step="0.1">
+
+                        <label for="after_low_fps">1% low FPS</label>
+                        <input type="number" id="after_low_fps" name="after_low_fps" required min="0" max="10000" step="0.1">
+
+                        <p class="hint">Please insert a numerical value.</p>
+                    </fieldset>
+                </section>
+            </div>
+
+            {# One button submits both halves together. #}
+            <button type="submit" class="plain-button">Submit benchmark</button>
+        </form>
+    </main>
+{% endblock %}
