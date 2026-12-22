@@ -103,3 +103,93 @@ body {
     color: #000;
     text-decoration: none;
 }
+
+/* ---------- Log in / sign up page ---------- */
+
+/* The bordered box that holds the form, <main class="auth-box">. */
+.auth-box {
+    /* Fixed width so the form doesn't stretch across wide screens... */
+    width: 300px;
+    /* ...and "auto" left/right margins centre it horizontally. The 80px on
+       top leaves a gap above the box. */
+    margin: 80px auto 0;
+    /* Space between the border and the form inside. */
+    padding: 20px;
+    border: 1px solid #000;
+}
+
+/* The "Sign up / Log in" heading: remove the browser's default gap above it
+   so it sits just inside the top of the box. */
+.auth-box h1 {
+    margin-top: 0;
+    font-size: 24px;
+}
+
+/* Labels and input boxes are normally side by side ("inline"). Making them
+   "block" puts each on its own line, so the label sits above its box. */
+.auth-box label,
+.auth-box input {
+    display: block;
+}
+
+/* The username and password boxes. */
+.auth-box input {
+    /* Fill the full width of the box. "box-sizing: border-box" counts the
+       padding and border inside that width, so the input doesn't poke out
+       past the right edge. */
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px;
+    /* Gap between each input and the label below it. */
+    margin: 5px 0 15px;
+}
+
+/* The row holding the "Log in" and "Create account" buttons. Flexbox puts
+   them side by side with a 10px gap between them. */
+.auth-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+/* The two buttons: plain white boxes with a black border, matching the
+   other buttons on the site instead of the browser's default grey style. */
+.auth-buttons button {
+    padding: 5px 10px;
+    border: 1px solid #000;
+    background: #fff;
+    /* Show the pointing-hand cursor when hovering, like a link. */
+    cursor: pointer;
+}
+
+/* Error message on a form (e.g. "That username is already taken."): a thin
+   red border and red text, so it stands out from the rest of the form. */
+.form-error {
+    padding: 5px;
+    border: 1px solid #c00;
+    color: #c00;
+}
+
+/* Success message on a form (e.g. "Account created."): the same box, but
+   in green. */
+.form-message {
+    padding: 5px;
+    border: 1px solid #070;
+    color: #070;
+}
+
+/* ---------- Navbar when logged in ---------- */
+
+/* The Log out form sits on the same line as the username ("inline-block"),
+   with a small gap after the name. */
+.logout-form {
+    display: inline-block;
+    margin-left: 10px;
+}
+
+/* The Log out button: styled to match the site's other plain buttons. */
+.logout-form button {
+    padding: 2px 8px;
+    border: 1px solid #000;
+    background: #fff;
+    cursor: pointer;
+}

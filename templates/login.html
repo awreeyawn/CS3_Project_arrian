@@ -1,0 +1,97 @@
+{#
+    login.html: the page where users log in or create an account.
+
+    It's a single form with a username box, a password box and two buttons.
+    Both buttons send the same form to the server; the button that was
+    clicked tells the server whether the user wants to log in or to create
+    a new account (see the name="action" buttons below).
+
+    Like index.html, this page extends base.html, which supplies the
+    <head>, the navbar and the script tag. This file sets its own tab title
+    and fills in the "content" block with the form.
+
+    app.py fills in these optional values when it shows the page:
+      - error:    a message saying what went wrong (e.g. "username taken").
+      - message:  a success message (e.g. "Account created").
+      - username: what the user typed, so they don't have to type it again.
+    If a value isn't provided, the parts of the page that use it are skipped.
+#}
+{% extends "base.html" %}
+
+{# Text shown in the browser tab for this page. #}
+{% block title %}Log in / Sign up{% endblock %}
+
+{% block content %}
+    {#
+        The bordered box in the middle of the page that holds the form.
+        style.css centres it and draws the border.
+    #}
+    <main class="auth-box">
+        <h1>Sign up / Log in</h1>
+
+        {#
+            Show the error or success message, if app.py sent one. Flask
+            automatically "escapes" anything placed inside double curly
+            braces: characters like < and > are converted so they display as
+            text instead of being treated as HTML. That stops anyone from
+            sneaking a script into the page through a value like the
+            username (an attack called "cross-site scripting").
+        #}
+        {% if error %}
+            <p class="form-error">{{ error }}</p>
+        {% endif %}
+        {% if message %}
+            <p class="form-message">{{ message }}</p>
+        {% endif %}
+
+        {#
+            method="post" sends the username and password inside the body of
+            the request instead of in the URL. With "get", the password would
+            appear in the address bar, the browser history and server logs.
+            action="/login" sends the form back to this same page's route.
+        #}
+        <form method="post" action="/login">
+            {#
+                Hidden CSRF token (see the CSRF section in app.py). The user
+                never sees it, but it's sent along with the form, proving the
+                form came from our own page and not from another website.
+            #}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {#
+                Each <label> is tied to its input box by matching for="..."
+                with the input's id="...". Clicking the label then focuses the
+                box, and screen readers announce the label for the box.
+            #}
+            <label for="username">Username</label>
+            {#
+                name="username" is the key the server will read this value by.
+                required: the browser won't submit the form while this is empty.
+                maxlength: stops absurdly long names (the server will check
+                this again, since a browser's checks can be bypassed).
+                autocomplete="username" lets password managers fill it in.
+                value="..." refills the box with what the user typed last time.
+                If app.py didn't send a username, it's left empty (the
+                "or ''" part).
+            #}
+            <input type="text" id="username" name="username" value="{{ username or '' }}" required maxlength="30" autocomplete="username">
+
+            <label for="password">Password</label>
+            {#
+                type="password" shows dots instead of the characters typed.
+                autocomplete="current-password" lets password managers offer
+                a saved password.
+            #}
+            <input type="password" id="password" name="password" required autocomplete="current-password">
+
+            {#
+                Two submit buttons. Both have name="action", but different
+                values, so the server receives action=login or action=signup
+                depending on which one was clicked.
+            #}
+            <div class="auth-buttons">
+                <button type="submit" name="action" value="login">Log in</button>
+                <button type="submit" name="action" value="signup">Create account</button>
+            </div>
+        </form>
+    </main>
+{% endblock %}
