@@ -1,0 +1,72 @@
+{#
+    login.html: the page where users log in or create an account.
+
+    It's a single form with a username box, a password box and two buttons.
+    Both buttons send the same form to the server; the button that was
+    clicked tells the server whether the user wants to log in or to create
+    a new account (see the name="action" buttons below).
+
+    The form doesn't do anything yet: app.py only shows this page for now.
+    Handling the submitted form (checking passwords, creating accounts) is
+    added in the next commits.
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {# Same head setup as index.html: character set, phone scaling, tab title and stylesheet. #}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in / Sign up</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    {#
+        The bordered box in the middle of the page that holds the form.
+        style.css centres it and draws the border.
+    #}
+    <main class="auth-box">
+        <h1>Sign up / Log in</h1>
+
+        {#
+            method="post" sends the username and password inside the body of
+            the request instead of in the URL. With "get", the password would
+            appear in the address bar, the browser history and server logs.
+            action="/login" sends the form back to this same page's route.
+        #}
+        <form method="post" action="/login">
+            {#
+                Each <label> is tied to its input box by matching for="..."
+                with the input's id="...". Clicking the label then focuses the
+                box, and screen readers announce the label for the box.
+            #}
+            <label for="username">Username</label>
+            {#
+                name="username" is the key the server will read this value by.
+                required: the browser won't submit the form while this is empty.
+                maxlength: stops absurdly long names (the server will check
+                this again, since a browser's checks can be bypassed).
+                autocomplete="username" lets password managers fill it in.
+            #}
+            <input type="text" id="username" name="username" required maxlength="30" autocomplete="username">
+
+            <label for="password">Password</label>
+            {#
+                type="password" shows dots instead of the characters typed.
+                autocomplete="current-password" lets password managers offer
+                a saved password.
+            #}
+            <input type="password" id="password" name="password" required autocomplete="current-password">
+
+            {#
+                Two submit buttons. Both have name="action", but different
+                values, so the server receives action=login or action=signup
+                depending on which one was clicked.
+            #}
+            <div class="auth-buttons">
+                <button type="submit" name="action" value="login">Log in</button>
+                <button type="submit" name="action" value="signup">Create account</button>
+            </div>
+        </form>
+    </main>
+</body>
+</html>

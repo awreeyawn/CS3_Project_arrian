@@ -53,6 +53,16 @@ def home():
     return render_template("index.html")
 
 
+# The log in / sign up page.
+# For now this only SHOWS the form (a "GET" request, which is what a browser
+# sends when you click a link or type the address). Submitting the form sends
+# a "POST" request, which this route doesn't accept yet, so clicking either
+# button shows "Method Not Allowed" until the next commits add that part.
+@app.route("/login")
+def login():
+    return render_template("login.html")
+
+
 # This block only runs when the file is started directly with
 # "python app.py" (not when it's imported by another program).
 if __name__ == "__main__":
