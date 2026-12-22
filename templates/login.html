@@ -6,20 +6,20 @@
     clicked tells the server whether the user wants to log in or to create
     a new account (see the name="action" buttons below).
 
+    Like index.html, this page extends base.html, which supplies the
+    <head>, the navbar and the script tag. This file sets its own tab title
+    and fills in the "content" block with the form.
+
     The form doesn't do anything yet: app.py only shows this page for now.
     Handling the submitted form (checking passwords, creating accounts) is
     added in the next commits.
 #}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    {# Same head setup as index.html: character set, phone scaling, tab title and stylesheet. #}
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Log in / Sign up</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "base.html" %}
+
+{# Text shown in the browser tab for this page. #}
+{% block title %}Log in / Sign up{% endblock %}
+
+{% block content %}
     {#
         The bordered box in the middle of the page that holds the form.
         style.css centres it and draws the border.
@@ -68,5 +68,4 @@
             </div>
         </form>
     </main>
-</body>
-</html>
+{% endblock %}

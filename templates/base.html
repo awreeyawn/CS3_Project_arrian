@@ -1,0 +1,77 @@
+{#
+    base.html: the layout shared by every page on the site.
+
+    Instead of copying the same <head> and navbar into every HTML file,
+    each page "extends" this file (its first line is
+    extends "base.html") and only fills in the parts that differ. Those
+    parts are marked below with "block" tags:
+
+      - title:     the text in the browser tab.
+      - nav_right: the button on the right of the navbar. It shows the
+                   "Log in / Sign up" link unless a page replaces it (the
+                   forum page will put a "Make a post" button there).
+      - content:   the main content of the page, below the navbar.
+
+    If the navbar ever needs to change, it only has to be changed here.
+
+    Comments in these templates are Jinja comments (a curly brace followed
+    by a hash sign to open, a hash sign followed by a curly brace to close),
+    not HTML comments. Flask strips them out before the page is sent, so
+    they're notes for us and never show up in the browser's "View Source".
+    Anything inside double curly braces is filled in by Flask; everything
+    else is plain HTML.
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {# Use UTF-8 so all characters (accents, symbols, etc.) display correctly. #}
+    <meta charset="UTF-8">
+    {# Make the page scale properly on phones instead of showing a zoomed-out desktop view. #}
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {#
+        Text shown in the browser tab. Each page can replace it with its own
+        block title; if it doesn't, "Title" (the placeholder site name) is used.
+    #}
+    <title>{% block title %}Title{% endblock %}</title>
+    {#
+        Load the stylesheet. url_for('static', filename='style.css') asks Flask
+        for the correct web address of static/style.css (it becomes
+        "/static/style.css"), so the link keeps working even if the site's
+        folder structure changes later.
+    #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    {#
+        NAVBAR
+        The bar across the top of every page. It has two parts:
+          1. .nav-links: the site's main pages, on the left.
+          2. the nav_right block: a button on the right.
+        style.css uses flexbox to push these two parts to opposite sides.
+        Each href is a Flask route (a URL that app.py handles). /forum,
+        /benchmark and /about don't exist yet, so they show "Not Found".
+    #}
+    <nav class="navbar">
+        <div class="nav-links">
+            {# "Title" is a placeholder for the site name; it links back to the front page. #}
+            <a href="/">Title</a>
+            <a href="/forum">Forum</a>
+            <a href="/benchmark">Benchmark</a>
+            <a href="/about">About</a>
+        </div>
+        {# By default, the right side takes the user to the log in / sign up page. #}
+        {% block nav_right %}
+        <a href="/login" class="nav-account">Log in / Sign up</a>
+        {% endblock %}
+    </nav>
+
+    {# Each page's own content is inserted here. #}
+    {% block content %}{% endblock %}
+
+{#
+    Load the site's JavaScript last, so the page's HTML is already there when
+    the script runs. script.js is empty for now.
+#}
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
