@@ -160,3 +160,19 @@ body {
     /* Show the pointing-hand cursor when hovering, like a link. */
     cursor: pointer;
 }
+
+/* Error message on a form (e.g. "That username is already taken."): a thin
+   red border and red text, so it stands out from the rest of the form. */
+.form-error {
+    padding: 5px;
+    border: 1px solid #c00;
+    color: #c00;
+}
+
+/* Success message on a form (e.g. "Account created."): the same box, but
+   in green. */
+.form-message {
+    padding: 5px;
+    border: 1px solid #070;
+    color: #070;
+}

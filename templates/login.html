@@ -10,9 +10,11 @@
     <head>, the navbar and the script tag. This file sets its own tab title
     and fills in the "content" block with the form.
 
-    The form doesn't do anything yet: app.py only shows this page for now.
-    Handling the submitted form (checking passwords, creating accounts) is
-    added in the next commits.
+    app.py fills in these optional values when it shows the page:
+      - error:    a message saying what went wrong (e.g. "username taken").
+      - message:  a success message (e.g. "Account created").
+      - username: what the user typed, so they don't have to type it again.
+    If a value isn't provided, the parts of the page that use it are skipped.
 #}
 {% extends "base.html" %}
 
@@ -26,6 +28,21 @@
     #}
     <main class="auth-box">
         <h1>Sign up / Log in</h1>
+
+        {#
+            Show the error or success message, if app.py sent one. Flask
+            automatically "escapes" anything placed inside double curly
+            braces: characters like < and > are converted so they display as
+            text instead of being treated as HTML. That stops anyone from
+            sneaking a script into the page through a value like the
+            username (an attack called "cross-site scripting").
+        #}
+        {% if error %}
+            <p class="form-error">{{ error }}</p>
+        {% endif %}
+        {% if message %}
+            <p class="form-message">{{ message }}</p>
+        {% endif %}
 
         {#
             method="post" sends the username and password inside the body of
@@ -46,8 +63,11 @@
                 maxlength: stops absurdly long names (the server will check
                 this again, since a browser's checks can be bypassed).
                 autocomplete="username" lets password managers fill it in.
+                value="..." refills the box with what the user typed last time.
+                If app.py didn't send a username, it's left empty (the
+                "or ''" part).
             #}
-            <input type="text" id="username" name="username" required maxlength="30" autocomplete="username">
+            <input type="text" id="username" name="username" value="{{ username or '' }}" required maxlength="30" autocomplete="username">
 
             <label for="password">Password</label>
             {#
