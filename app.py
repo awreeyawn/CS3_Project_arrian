@@ -49,6 +49,8 @@ from psycopg import errors
 # password the same way (with the same salt) and tells us whether the result
 # matches the stored hash.
 from werkzeug.security import check_password_hash, generate_password_hash
+# ProxyFix: see the "Running behind a proxy" section below.
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 # Our own database helpers (see db.py). get_db gives us the database
 # connection for the current request.
@@ -104,6 +106,20 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 # A malicious site can't read our pages, so it can't know the token, so its
 # forged forms always fail the check.
 csrf = CSRFProtect(app)
+
+# Running behind a proxy (Render).
+# The login rate limit below counts failed attempts per IP address. Locally,
+# request.remote_addr is the visitor's real address. On Render, every request
+# first passes through Render's own server (a "proxy"), so remote_addr would
+# be the proxy's address for EVERY visitor, and 10 failed logins from anyone
+# would lock everyone out. The proxy puts the real address in a header called
+# X-Forwarded-For; ProxyFix copies it into remote_addr.
+# This is only switched on when BEHIND_PROXY=1 is set (in Render's settings),
+# because without a proxy in front, visitors could write a fake
+# X-Forwarded-For header themselves and dodge the limit.
+# x_for=1 means "trust exactly one proxy": the one Render puts in front of us.
+if os.environ.get("BEHIND_PROXY") == "1":
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
 # Hook the database helpers into the app: close connections after each
 # request and register the "flask --app app init-db" command.
@@ -223,11 +239,85 @@ def create_account(username, password):
 DUMMY_PASSWORD_HASH = generate_password_hash("not-a-real-password")
 
 
+# Login rate limiting: limits on failed login attempts, to stop attackers
+# from guessing passwords by trying thousands of them.
+# Within any LOGIN_WINDOW_MINUTES-long period:
+#   - one IP address may fail at most MAX_FAILED_LOGINS_PER_IP times
+#     (stops one computer guessing at many accounts), and
+#   - one account may be failed at most MAX_FAILED_LOGINS_PER_ACCOUNT times,
+#     from all IP addresses combined (stops many computers guessing at one
+#     account's password).
+# Once a limit is hit, logging in is refused until older failures fall out of
+# the window. Trade-off: someone deliberately failing logins on another
+# user's account can lock that user out for up to 15 minutes, which is
+# acceptable for now.
+LOGIN_WINDOW_MINUTES = 15
+MAX_FAILED_LOGINS_PER_IP = 10
+MAX_FAILED_LOGINS_PER_ACCOUNT = 10
+
+
+def too_many_failed_logins(username, ip_address):
+    """Return True if this IP address or this account has hit a limit above."""
+    database = get_db()
+    # Count recent failures from this IP address. "make_interval(mins => %s)"
+    # turns our number of minutes into a PostgreSQL time span, so the WHERE
+    # clause means "attempted within the last 15 minutes". The index created
+    # in schema.sql makes this count fast even with lots of rows.
+    # The result looks like {"count": 3}.
+    ip_failures = database.execute(
+        """
+        SELECT COUNT(*) AS count FROM failed_logins
+        WHERE ip_address = %s
+          AND attempted_at > NOW() - make_interval(mins => %s)
+        """,
+        (ip_address, LOGIN_WINDOW_MINUTES),
+    ).fetchone()["count"]
+    # Count recent failures for this username (stored in lower case, so
+    # "Arrian" and "arrian" count as the same account).
+    account_failures = database.execute(
+        """
+        SELECT COUNT(*) AS count FROM failed_logins
+        WHERE username = LOWER(%s)
+          AND attempted_at > NOW() - make_interval(mins => %s)
+        """,
+        (username, LOGIN_WINDOW_MINUTES),
+    ).fetchone()["count"]
+    return (
+        ip_failures >= MAX_FAILED_LOGINS_PER_IP
+        or account_failures >= MAX_FAILED_LOGINS_PER_ACCOUNT
+    )
+
+
+def record_failed_login(username, ip_address):
+    """Save a failed login attempt, and tidy away old ones."""
+    database = get_db()
+    database.execute(
+        "INSERT INTO failed_logins (username, ip_address) VALUES (LOWER(%s), %s)",
+        (username, ip_address),
+    )
+    # Failures older than a day can never count towards a limit again, so
+    # delete them. This keeps the table small, and means the usernames (and
+    # IP addresses) people typed aren't kept around longer than needed.
+    database.execute(
+        "DELETE FROM failed_logins WHERE attempted_at < NOW() - INTERVAL '1 day'"
+    )
+    database.commit()
+
+
 def log_in(username, password):
     """Check a username and password, and log the user in if they match.
 
     Returns an error message if the login failed, or None if it worked.
     """
+    # The visitor's IP address (see "Running behind a proxy" above).
+    ip_address = request.remote_addr
+
+    # Check the rate limits BEFORE looking at the password at all. While a
+    # limit is hit, even the correct password is refused, so an attacker
+    # learns nothing from further guesses.
+    if too_many_failed_logins(username, ip_address):
+        return f"Too many failed login attempts. Please wait {LOGIN_WINDOW_MINUTES} minutes and try again."
+
     # Find the account. LOWER() on both sides makes the match ignore
     # upper/lower case, the same way usernames are kept unique in schema.sql,
     # so "arrian" logs in to the "Arrian" account.
@@ -247,6 +337,8 @@ def log_in(username, password):
         is_correct = check_password_hash(user["password_hash"], password)
 
     if not is_correct:
+        # Remember this failure for the rate limits above.
+        record_failed_login(username, ip_address)
         # The same message whether the username or the password was wrong,
         # so the page doesn't reveal which usernames have accounts.
         return "Incorrect username or password."
