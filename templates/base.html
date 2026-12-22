@@ -76,6 +76,8 @@
                         app.py for why).
                     #}
                     <form method="post" action="/logout" class="logout-form">
+                        {# Hidden CSRF token, so other websites can't log you out (see app.py). #}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit">Log out</button>
                     </form>
                 </div>

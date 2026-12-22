@@ -52,6 +52,12 @@
         #}
         <form method="post" action="/login">
             {#
+                Hidden CSRF token (see the CSRF section in app.py). The user
+                never sees it, but it's sent along with the form, proving the
+                form came from our own page and not from another website.
+            #}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {#
                 Each <label> is tied to its input box by matching for="..."
                 with the input's id="...". Clicking the label then focuses the
                 box, and screen readers announce the label for the box.

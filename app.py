@@ -31,6 +31,10 @@ from dotenv import load_dotenv
 #   logged-in user's details, so every page and template can use them).
 # redirect: sends the browser to a different page.
 from flask import Flask, g, redirect, render_template, request, session
+# CSRFProtect (from the Flask-WTF package) adds protection against
+# "cross-site request forgery" to every form on the site; CSRFError is the
+# error it raises when a form arrives without a valid token. See below.
+from flask_wtf.csrf import CSRFError, CSRFProtect
 # psycopg's error types, so we can recognise the specific error PostgreSQL
 # raises when a username is already taken.
 from psycopg import errors
@@ -84,6 +88,23 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 # where a malicious site makes your browser act on our site as you.
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
+# CSRF protection, the second and main layer against forged form submissions.
+# How the attack works: you're logged in to our site, then visit a malicious
+# site that contains a hidden form pointing at our site (for example, one
+# that would make a forum post as you). Your browser would send our site's
+# cookie along with it, so without protection we'd think you submitted it.
+#
+# How CSRFProtect stops it:
+#   1. Every page with a form includes a hidden field holding a random
+#      "CSRF token" (templates add it with csrf_token(), see login.html and
+#      base.html). The token is tied to the visitor's session.
+#   2. On every POST request, CSRFProtect checks that the submitted token
+#      matches. If it's missing or wrong, the request is rejected before our
+#      route function ever runs.
+# A malicious site can't read our pages, so it can't know the token, so its
+# forged forms always fail the check.
+csrf = CSRFProtect(app)
+
 # Hook the database helpers into the app: close connections after each
 # request and register the "flask --app app init-db" command.
 db.init_app(app)
@@ -111,6 +132,15 @@ def load_logged_in_user():
     g.user = get_db().execute(
         "SELECT id, username FROM users WHERE id = %s", (user_id,)
     ).fetchone()
+
+
+# If a form fails the CSRF check, show a short explanation instead of a
+# confusing error page. This also happens innocently if a page was left open
+# for a long time (tokens expire after an hour) or the user logged out in
+# another tab. The "400" is the HTTP status code for "bad request".
+@app.errorhandler(CSRFError)
+def handle_csrf_error(error):
+    return "This form has expired or is invalid. Go back, refresh the page and try again.", 400
 
 
 # A "route" connects a URL path to a Python function.
