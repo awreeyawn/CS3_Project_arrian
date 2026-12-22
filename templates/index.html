@@ -1,28 +1,76 @@
+{#
+    index.html: the front page of the site.
+
+    This file lives in the "templates" folder, which means Flask processes it
+    before sending it to the browser. Anything inside {{ ... }} is replaced by
+    Flask (see the url_for lines below); everything else is plain HTML.
+
+    Comments in this file are Jinja comments (they open with a curly brace
+    followed by a hash sign, and close with a hash sign followed by a curly
+    brace) instead of the usual HTML comments. Flask strips them out before the page is sent, so they're
+    notes for us and never show up in the browser's "View Source".
+#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    {# Use UTF-8 so all characters (accents, symbols, etc.) display correctly. #}
     <meta charset="UTF-8">
+    {# Make the page scale properly on phones instead of showing a zoomed-out desktop view. #}
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {# Text shown in the browser tab. Placeholder until the site has a real name. #}
     <title>Title</title>
+    {#
+        Load the stylesheet. url_for('static', filename='style.css') asks Flask
+        for the correct web address of static/style.css (it becomes
+        "/static/style.css"), so the link keeps working even if the site's
+        folder structure changes later.
+    #}
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+    {#
+        NAVBAR
+        The bar across the top of the page. It has two parts:
+          1. .nav-links: the site's main pages, on the left.
+          2. .nav-account: the log in / sign up button, on the right.
+        style.css uses flexbox to push these two parts to opposite sides.
+        Each href is a Flask route (a URL that app.py handles). Routes other
+        than "/" don't exist yet, so those links show "Not Found" for now.
+    #}
     <nav class="navbar">
         <div class="nav-links">
+            {# "Title" is a placeholder for the site name; it links back to the front page. #}
             <a href="/">Title</a>
             <a href="/forum">Forum</a>
             <a href="/benchmark">Benchmark</a>
             <a href="/about">About</a>
         </div>
+        {# Takes the user to the page where they can log in or create an account. #}
         <a href="/login" class="nav-account">Log in / Sign up</a>
     </nav>
 
+    {#
+        MAIN SECTION (the "hero")
+        The content in the middle of the front page, stacked top to bottom and
+        centred: the logo, the download button, and its caption.
+    #}
     <main class="hero">
+        {# Placeholder circle where the real logo image will go later. #}
         <div class="logo">Logo</div>
+        {#
+            Download button for the optimization tool. href="#" means it goes
+            nowhere for now; it will point to the installer once the tool exists.
+        #}
         <a href="#" class="install-button">Install for Windows</a>
+        {# Caption shown directly under the download button. #}
         <p>Your one and done optimization tool</p>
     </main>
 
+{#
+    Load the page's JavaScript last, so the HTML above is already on the page
+    when the script runs. url_for works the same way as for the stylesheet.
+    script.js is empty for now.
+#}
 <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>
