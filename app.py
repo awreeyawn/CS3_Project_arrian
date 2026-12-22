@@ -7,16 +7,41 @@
 # Run it with:  python app.py
 # Then open http://127.0.0.1:5000 in a browser.
 
+import os
+
+# load_dotenv reads the ".env" file (if there is one) and puts each
+# NAME=value line into the environment, as if it had been set in the
+# terminal. This is how settings like DATABASE_URL reach the app locally
+# without ever being written into the code. On Render there's no .env file:
+# the same settings are entered in Render's dashboard instead.
+from dotenv import load_dotenv
+
 # Flask: the class that creates our web application.
 # render_template: a helper that loads an HTML file from the "templates"
 # folder, fills in any {{ ... }} placeholders, and returns it as a response.
 from flask import Flask, render_template
+
+# Our own database helpers (see db.py).
+import db
+
+# Load .env before anything reads the settings below.
+load_dotenv()
 
 # Create the web application object.
 # __name__ tells Flask where this file lives, so it knows to look for the
 # "templates" folder (HTML pages) and "static" folder (CSS, JS, images)
 # right next to it.
 app = Flask(__name__)
+
+# Store the database address in the app's settings so db.py can find it.
+# os.environ["DATABASE_URL"] (with square brackets) deliberately crashes with
+# a clear "KeyError: DATABASE_URL" if the setting is missing, instead of
+# starting a site that can't reach its database.
+app.config["DATABASE_URL"] = os.environ["DATABASE_URL"]
+
+# Hook the database helpers into the app: close connections after each
+# request and register the "flask --app app init-db" command.
+db.init_app(app)
 
 
 # A "route" connects a URL path to a Python function.

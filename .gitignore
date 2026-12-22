@@ -1,3 +1,6 @@
+# Python virtual environment (each person creates their own).
 .venv/
+# Compiled Python files that Python creates automatically.
 __pycache__/
-*.db
+# Your real settings and passwords. Never commit this; see .env.example.
+.env
