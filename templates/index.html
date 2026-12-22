@@ -4,17 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Title</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <nav class="navbar">
         <div class="nav-links">
-            <a href="index.html">Title</a>
-            <a href="forum.html">Forum</a>
-            <a href="benchmark.html">Benchmark</a>
-            <a href="about.html">About</a>
+            <a href="/">Title</a>
+            <a href="/forum">Forum</a>
+            <a href="/benchmark">Benchmark</a>
+            <a href="/about">About</a>
         </div>
-        <a href="login.html" class="nav-account">Log in / Sign up</a>
+        <a href="/login" class="nav-account">Log in / Sign up</a>
     </nav>
 
     <main class="hero">
@@ -23,6 +23,6 @@
         <p>Your one and done optimization tool</p>
     </main>
 
-<script src="script.js"></script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>
