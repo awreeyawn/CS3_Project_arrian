@@ -1,0 +1,105 @@
+/*
+    style.css: the styles for every page on the site.
+
+    The look is deliberately barebones: black text, thin black borders,
+    a white background and one plain font. Each block below targets
+    elements by their class name (the ".something" part), which matches
+    class="something" in the HTML.
+*/
+
+/* ---------- Whole page ---------- */
+
+/* Applies to the entire page. */
+body {
+    /* Browsers add a small gap around the page by default; remove it so the
+       navbar touches the edges of the window. */
+    margin: 0;
+    /* Use Arial if available, otherwise any plain sans-serif font. */
+    font-family: Arial, sans-serif;
+}
+
+/* ---------- Navbar (top bar) ---------- */
+
+/* The bar itself: <nav class="navbar">. */
+.navbar {
+    /* Flexbox lays out the navbar's two children (the links group and the
+       log in button) side by side in a row. */
+    display: flex;
+    /* Push the first child to the far left and the last child to the far
+       right, with all the leftover space between them. */
+    justify-content: space-between;
+    /* Line the children up vertically through their middles. */
+    align-items: center;
+    /* Space between the bar's edges and its contents. */
+    padding: 10px;
+    /* Thin line under the bar to separate it from the page content. */
+    border-bottom: 1px solid #000;
+}
+
+/* Each link inside the left-hand group (Title, Forum, Benchmark, About). */
+.nav-links a {
+    /* No space above/below, 10px on the left and right of each link. */
+    padding: 0 10px;
+    /* A thin vertical line after each link, acting as a divider. */
+    border-right: 1px solid #000;
+    /* Plain black text instead of the browser's default blue. */
+    color: #000;
+    /* Remove the default underline from links. */
+    text-decoration: none;
+}
+
+/* The final link (About) needs no divider after it, so remove its border.
+   :last-child selects only the last link in the group. */
+.nav-links a:last-child {
+    border-right: none;
+}
+
+/* The "Log in / Sign up" link on the right, drawn as a simple box. */
+.nav-account {
+    /* 5px of space above/below the text, 10px left/right. */
+    padding: 5px 10px;
+    /* Thin black outline on all four sides. */
+    border: 1px solid #000;
+    color: #000;
+    text-decoration: none;
+}
+
+/* ---------- Front page main section ---------- */
+
+/* <main class="hero">: holds the logo, download button and caption. */
+.hero {
+    /* Use flexbox, but stack the children top to bottom (a column)
+       instead of side by side. */
+    display: flex;
+    flex-direction: column;
+    /* Centre the children horizontally on the page. */
+    align-items: center;
+    /* Leave a gap between the navbar and the logo. */
+    margin-top: 60px;
+}
+
+/* The placeholder logo circle. */
+.logo {
+    /* A 150px by 150px square... */
+    width: 150px;
+    height: 150px;
+    border: 1px solid #000;
+    /* ...with corners rounded by 50%, which turns the square into a circle. */
+    border-radius: 50%;
+    /* Flexbox inside the circle centres the word "Logo" both
+       horizontally (justify-content) and vertically (align-items). */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Gap between the logo and the download button below it. */
+    margin-bottom: 20px;
+}
+
+/* The "Install for Windows" download button (really a link styled as a box). */
+.install-button {
+    /* 10px above/below the text, 20px left/right, so it looks like a button. */
+    padding: 10px 20px;
+    border: 1px solid #000;
+    color: #000;
+    text-decoration: none;
+}
