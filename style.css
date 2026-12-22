@@ -1,0 +1,30 @@
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+}
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid #000;
+}
+
+.nav-links a {
+    padding: 0 10px;
+    border-right: 1px solid #000;
+    color: #000;
+    text-decoration: none;
+}
+
+.nav-links a:last-child {
+    border-right: none;
+}
+
+.nav-account {
+    padding: 5px 10px;
+    border: 1px solid #000;
+    color: #000;
+    text-decoration: none;
+}
