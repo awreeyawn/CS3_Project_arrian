@@ -59,9 +59,29 @@
             <a href="/benchmark">Benchmark</a>
             <a href="/about">About</a>
         </div>
-        {# By default, the right side takes the user to the log in / sign up page. #}
+        {#
+            By default, the right side depends on whether someone is logged in.
+            g.user is set by load_logged_in_user in app.py on every request:
+              - logged in:  show their username and a Log out button.
+              - logged out: show the link to the log in / sign up page.
+        #}
         {% block nav_right %}
-        <a href="/login" class="nav-account">Log in / Sign up</a>
+            {% if g.user %}
+                <div class="nav-account">
+                    {# The username is escaped automatically, like all values in double curly braces. #}
+                    <span>{{ g.user.username }}</span>
+                    {#
+                        Log out is a small form with one button rather than a
+                        link, because /logout only accepts POST requests (see
+                        app.py for why).
+                    #}
+                    <form method="post" action="/logout" class="logout-form">
+                        <button type="submit">Log out</button>
+                    </form>
+                </div>
+            {% else %}
+                <a href="/login" class="nav-account">Log in / Sign up</a>
+            {% endif %}
         {% endblock %}
     </nav>
 

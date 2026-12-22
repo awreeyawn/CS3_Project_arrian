@@ -176,3 +176,20 @@ body {
     border: 1px solid #070;
     color: #070;
 }
+
+/* ---------- Navbar when logged in ---------- */
+
+/* The Log out form sits on the same line as the username ("inline-block"),
+   with a small gap after the name. */
+.logout-form {
+    display: inline-block;
+    margin-left: 10px;
+}
+
+/* The Log out button: styled to match the site's other plain buttons. */
+.logout-form button {
+    padding: 2px 8px;
+    border: 1px solid #000;
+    background: #fff;
+    cursor: pointer;
+}

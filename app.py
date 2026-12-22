@@ -24,7 +24,13 @@ from dotenv import load_dotenv
 # folder, fills in any {{ ... }} placeholders, and returns it as a response.
 # request: holds everything about the request currently being handled,
 # including the form the user submitted (request.form).
-from flask import Flask, render_template, request
+# session: remembers things about a visitor between page loads (here: which
+#   user is logged in). Flask stores it in a cookie in the visitor's browser,
+#   signed with SECRET_KEY so that it can't be edited or forged (see below).
+# g: a place to store things for the length of ONE request (here: the
+#   logged-in user's details, so every page and template can use them).
+# redirect: sends the browser to a different page.
+from flask import Flask, g, redirect, render_template, request, session
 # psycopg's error types, so we can recognise the specific error PostgreSQL
 # raises when a username is already taken.
 from psycopg import errors
@@ -35,7 +41,10 @@ from psycopg import errors
 # password guesses per second instead of billions. It also adds a random
 # "salt" to every hash, so two users with the same password still get
 # completely different hashes.
-from werkzeug.security import generate_password_hash
+# check_password_hash does the opposite check at login: it hashes the typed
+# password the same way (with the same salt) and tells us whether the result
+# matches the stored hash.
+from werkzeug.security import check_password_hash, generate_password_hash
 
 # Our own database helpers (see db.py). get_db gives us the database
 # connection for the current request.
@@ -57,9 +66,51 @@ app = Flask(__name__)
 # starting a site that can't reach its database.
 app.config["DATABASE_URL"] = os.environ["DATABASE_URL"]
 
+# SECRET_KEY is a long random string that Flask uses to sign the session
+# cookie. The cookie itself is readable by the browser, but the signature
+# means any change to it (for example, editing it to claim to be a different
+# user) is detected and the cookie is thrown away. Anyone who knew the key
+# could forge a login as any user, so it is kept out of the code and out of
+# git, in .env locally and in Render's settings when deployed. Like
+# DATABASE_URL, a missing key stops the app with a clear KeyError.
+app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+# HttpOnly: JavaScript running on the page can't read the session cookie,
+# so even if an attacker managed to inject a script, it couldn't steal it.
+# (Flask already defaults to this; it's set here to make it explicit.)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+# SameSite=Lax: the browser won't attach the session cookie when another
+# website tries to submit a form to our site in the background. This is a
+# first layer of protection against "cross-site request forgery" (CSRF),
+# where a malicious site makes your browser act on our site as you.
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
 # Hook the database helpers into the app: close connections after each
 # request and register the "flask --app app init-db" command.
 db.init_app(app)
+
+
+# @app.before_request runs this function at the start of EVERY request,
+# before the page's own route function.
+@app.before_request
+def load_logged_in_user():
+    """Look up the logged-in user (if any) and store them in g.user.
+
+    After this runs, g.user is either a dictionary like
+    {"id": 3, "username": "Arrian"}, or None if nobody is logged in.
+    Templates can use it too (base.html uses it to change the navbar).
+    """
+    # session.get returns None if the visitor hasn't logged in.
+    user_id = session.get("user_id")
+    if user_id is None:
+        g.user = None
+        return
+    # Fetch the user's current details from the database. Only the columns
+    # we need are selected; the password hash is never loaded here.
+    # fetchone() returns the first matching row, or None if there isn't one
+    # (for example, if the account was deleted after they logged in).
+    g.user = get_db().execute(
+        "SELECT id, username FROM users WHERE id = %s", (user_id,)
+    ).fetchone()
 
 
 # A "route" connects a URL path to a Python function.
@@ -137,12 +188,58 @@ def create_account(username, password):
     return None
 
 
+# A real password hash for a made-up password, used by log_in below when the
+# username doesn't exist (see the comment there for why).
+DUMMY_PASSWORD_HASH = generate_password_hash("not-a-real-password")
+
+
+def log_in(username, password):
+    """Check a username and password, and log the user in if they match.
+
+    Returns an error message if the login failed, or None if it worked.
+    """
+    # Find the account. LOWER() on both sides makes the match ignore
+    # upper/lower case, the same way usernames are kept unique in schema.sql,
+    # so "arrian" logs in to the "Arrian" account.
+    user = get_db().execute(
+        "SELECT id, password_hash FROM users WHERE LOWER(username) = LOWER(%s)",
+        (username,),
+    ).fetchone()
+
+    if user is None:
+        # No such user. We still check the password against a dummy hash,
+        # which takes the same time as a real check. Otherwise "no such
+        # user" would answer noticeably faster than "wrong password", and an
+        # attacker could time the responses to find out which usernames exist.
+        check_password_hash(DUMMY_PASSWORD_HASH, password)
+        is_correct = False
+    else:
+        is_correct = check_password_hash(user["password_hash"], password)
+
+    if not is_correct:
+        # The same message whether the username or the password was wrong,
+        # so the page doesn't reveal which usernames have accounts.
+        return "Incorrect username or password."
+
+    # Success. Clear out anything left in the session from before, then
+    # remember the user's id. From now on, every request from this browser
+    # carries the signed session cookie, and load_logged_in_user turns it
+    # back into g.user.
+    session.clear()
+    session["user_id"] = user["id"]
+    return None
+
+
 # The log in / sign up page.
 # methods=["GET", "POST"] lets this route handle two kinds of request:
 #   GET:  the browser asking to see the page (clicking a link, typing the address).
 #   POST: the browser sending the filled-in form (clicking one of the buttons).
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    # Already logged in? There's nothing to do here, so go to the front page.
+    if g.user is not None:
+        return redirect("/")
+
     # Just visiting the page: show the empty form.
     if request.method == "GET":
         return render_template("login.html")
@@ -169,8 +266,25 @@ def login():
             return render_template("login.html", error=error, username=username)
         return render_template("login.html", message="Account created. You can now log in.")
 
-    # The "Log in" button isn't handled yet; that's the next commit.
-    return render_template("login.html", error="Logging in isn't available yet.", username=username)
+    # Otherwise, the "Log in" button was clicked.
+    error = log_in(username, password)
+    if error:
+        return render_template("login.html", error=error, username=username)
+    # Logged in: send the browser to the front page. Redirecting (rather than
+    # showing a page straight away) means refreshing the page afterwards
+    # doesn't ask to re-submit the login form.
+    return redirect("/")
+
+
+# Log out. This only accepts POST (a form button in the navbar), not GET (a
+# plain link). Otherwise any other website could log you out just by
+# including a link or image pointing at /logout.
+@app.route("/logout", methods=["POST"])
+def logout():
+    # Forget everything in the session, including user_id, so the browser is
+    # no longer logged in.
+    session.clear()
+    return redirect("/")
 
 
 # This block only runs when the file is started directly with

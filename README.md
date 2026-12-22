@@ -18,8 +18,13 @@
    pip install -r requirements.txt
    ```
 
-3. Copy `.env.example` to `.env`, and change `DATABASE_URL` if you used a
-   different username, password or database name.
+3. Copy `.env.example` to `.env`. Change `DATABASE_URL` if you used a
+   different username, password or database name, and replace `SECRET_KEY`
+   with your own random value, generated with:
+
+   ```
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
 
 4. Create the database tables (safe to run again at any time):
 
